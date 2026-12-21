@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор кластера «Посульський оберіг»</title>
+<style>
+body{margin:0;background:#f4f8f2;color:#14291f;font:17px/1.4 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1,h2{color:#14432f;margin:.4rem 0}h1{font-size:1.6rem}h2{font-size:1.2rem}
+section{background:#fff;border-radius:12px;padding:1rem;margin:1rem 0}
+label{display:block;margin:.7rem 0}input{width:100%;accent-color:#14432f}
+button{width:100%;padding:.8rem;border:0;border-radius:8px;background:#f2b233;font:700 1rem system-ui;cursor:pointer}
+.big{font-size:2rem;font-weight:800;color:#14432f}
+svg{width:100%;height:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Симулятор кластера «Посульський оберіг»</h1>
+<section><h2>1. Садиба за рік</h2>
+<label>Людино-діб: <b id="qo"></b><input type="range" id="q" min="0" max="2920" step="10" value="1460"></label>
+<label>Середній чек, грн: <b id="po"></b><input type="range" id="p" min="800" max="3000" step="50" value="1650"></label>
+<div class="big" id="np"></div><div id="be"></div>
+<svg id="ch" viewBox="0 0 320 180" role="img" aria-label="Графік виторгу та витрат"></svg>
+<small>Жовта лінія: виторг. Зелена: витрати. Червона точка: ваш виторг зараз. Біла точка: беззбитковість.</small></section>
+<section><h2>2. Інвестиції 350 тис. грн</h2>
+<label>Грошові потоки від плану: <b id="ko"></b><input type="range" id="k" min="30" max="130" step="5" value="100"></label>
+<label>Ставка дисконтування: <b id="ro"></b><input type="range" id="r" min="10" max="40" value="18"></label>
+<p id="inv"></p></section>
+<section><h2>3. Ефект для громади</h2>
+<label>Садиб у кластері: <b id="ho"></b><input type="range" id="h" min="1" max="20" value="10"></label>
+<div class="big" id="ef"></div><div>з урахуванням мультиплікатора 1,82</div></section>
+<section><h2>4. Стрес-тест ризиків</h2>
+<p>5000 випадкових років: гостей на ±35%, чек і змінні витрати на ±15% від плану.</p>
+<button id="mc">Запустити стрес-тест</button>
+<p id="mr" aria-live="polite"></p></section>
+<p><small>Навчальна модель, не гарантія доходу. Автор роботи: Нікітченко Максим.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id), n=x=>Math.round(x).toLocaleString('uk-UA');
+const V=550, F=638000;
+function calc(){
+  const q=+$('q').value, p=+$('p').value, k=$('k').value/100, r=$('r').value/100, h=+$('h').value;
+  $('qo').textContent=n(q)+' ('+Math.round(q/29.2)+'%)'; $('po').textContent=n(p);
+  $('ko').textContent=Math.round(k*100)+'%'; $('ro').textContent=Math.round(r*100)+'%'; $('ho').textContent=h;
+  const np=q*(p-V)-F;
+  $('np').textContent=n(np)+' грн';
+  $('be').textContent='Беззбитковість: '+n(Math.ceil(F/(p-V)))+' людино-діб';
+  const max=2920*3000, b=F/(p-V), y=v=>175-v/max*165, x=v=>5+v/2920*310;
+  $('ch').innerHTML=`<path d="M5 175H315M5 175V5" stroke="#999" fill="none"/><path d="M${x(0)} ${y(0)}L${x(2920)} ${y(2920*p)}" stroke="#e09a10" stroke-width="3"/><path d="M${x(0)} ${y(F)}L${x(2920)} ${y(F+2920*V)}" stroke="#14432f" stroke-width="3"/><path d="M${x(q)} 175V${y(q*p)}" stroke="#c0392b" stroke-dasharray="4" fill="none"/><circle cx="${x(q)}" cy="${y(q*p)}" r="6" fill="#c0392b"/><circle cx="${x(b)}" cy="${y(b*p)}" r="5" fill="#fff" stroke="#14291f" stroke-width="2"/><text x="10" y="14" font-size="11">грн</text><path d="M160 175V5" stroke="#777" stroke-dasharray="2 4" fill="none"/><text x="164" y="14" font-size="11">50% = 1460</text><text x="315" y="170" font-size="11" text-anchor="end">людино-доби</text>`;
+  let sum=-350000, pay=null;
+  [185000,340000,497000].forEach((c,i)=>{const d=c*k/(1+r)**(i+1); if(pay===null&&sum+d>=0) pay=i-sum/d; sum+=d});
+  $('inv').textContent='NPV проєкту: '+n(sum)+' грн. Індекс прибутковості: '+((sum+350000)/350000).toFixed(2)+'. Окупність: '+(pay===null?'понад 3 роки':pay.toFixed(2)+' року')+'.';
+  const other=260000+q*927100/1460;
+  $('ef').textContent=(h*(np+other)*1.82/1e6).toFixed(1).replace('.',',')+' млн грн';
+}
+$('mc').onclick=()=>{
+  const q=+$('q').value, p=+$('p').value, rnd=s=>1+(Math.random()+Math.random()-1)*s, a=[];
+  for(let i=0;i<5000;i++) a.push(Math.min(2920,q*rnd(.35))*(p*rnd(.15)-V*rnd(.15))-F);
+  a.sort((x,y)=>x-y);
+  $('mr').textContent='Ймовірність прибутку: '+(a.filter(v=>v>0).length/50).toFixed(1)+'%. Типовий результат: '+n(a[2500])+' грн. У 90% випадків від '+n(a[250])+' до '+n(a[4750])+' грн.';
+};
+['q','p','k','r','h'].forEach(i=>$(i).oninput=()=>{calc();$('mr').textContent=''});
+calc();
+</script>
+</body>
+</html>
