@@ -52,7 +52,7 @@ function calc(){
   let sum=-350000, pay=null;
   [185000,340000,497000].forEach((c,i)=>{const d=c*k/(1+r)**(i+1); if(pay===null&&sum+d>=0) pay=i-sum/d; sum+=d});
   $('inv').textContent='NPV проєкту: '+n(sum)+' грн. Індекс прибутковості: '+((sum+350000)/350000).toFixed(2)+'. Окупність: '+(pay===null?'понад 3 роки':pay.toFixed(2)+' року')+'.';
-  const other=260000+q*927100/1460;
+  const other=260000+q*817600/1460;
   $('ef').textContent=(h*(np+other)*1.82/1e6).toFixed(1).replace('.',',')+' млн грн';
 }
 $('mc').onclick=()=>{
